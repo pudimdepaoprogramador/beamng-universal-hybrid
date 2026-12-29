@@ -1,0 +1,13 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.bak
+*.tmp
+
+# BeamNG build / cache artifacts
+*.zip
+*.log
+cache/
+temp/

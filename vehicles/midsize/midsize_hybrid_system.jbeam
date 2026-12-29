@@ -1,0 +1,198 @@
+{
+"midsize_differential_F_hybrid": {
+    "information":{
+        "authors":"BeamNG / Custom Hybrid",
+        "name":"FWD Hybrid Electric Drive Unit & LSD",
+        "value":4800,
+    },
+    "slotType" : "midsize_differential_F",
+    "slots2": [
+        ["name","allowTypes","denyTypes","default","description"],
+        ["midsize_finaldrive_F", ["midsize_finaldrive_F"], [], "midsize_finaldrive_F_423", "Front Final Drive", {"coreSlot":true}],
+        ["universal_hybrid_sound", ["universal_hybrid_sound"], [], "universal_hybrid_sound_sport", "Electric Motor Sound Profile", {"coreSlot":true}],
+    ],
+    "controller": [
+        ["fileName"],
+        ["driveModes"],
+        ["pessimaHybrid"],
+    ],
+    "driveModes": {
+        "enabledModes": ["comfort", "sport", "off"],
+        "defaultMode": "comfort",
+        "defaultSettings": [
+            ["type"],
+            ["controller", {"controllerName":"pessimaHybrid", "driveMode":"comfort", "electricAssistLimit":0.50, "tcEnabled":true}],
+        ],
+        "modes": {
+            "comfort": {
+                "name": "Comfort Hybrid (50% EV)",
+                "order": 10,
+                "settings": [
+                    ["type"],
+                    ["controller", {"controllerName":"pessimaHybrid", "driveMode":"comfort", "electricAssistLimit":0.50, "tcEnabled":true}],
+                    ["simpleControlButton", {"buttonId":"dse", "uiName":"Hybrid Mode", "icon":"powertrain_esc", "color":"238BE6", "offColor":"343434"}],
+                ],
+            },
+            "sport": {
+                "name": "Sport Hybrid (100% EV)",
+                "order": 20,
+                "settings": [
+                    ["type"],
+                    ["controller", {"controllerName":"pessimaHybrid", "driveMode":"sport", "electricAssistLimit":1.00, "tcEnabled":true}],
+                    ["simpleControlButton", {"buttonId":"dse", "uiName":"Hybrid Mode", "icon":"powertrain_esc", "color":"DA0C0C", "offColor":"343434"}],
+                ],
+            },
+            "off": {
+                "name": "TC Off Hybrid (100% EV)",
+                "order": 30,
+                "settings": [
+                    ["type"],
+                    ["controller", {"controllerName":"pessimaHybrid", "driveMode":"off", "electricAssistLimit":1.00, "tcEnabled":false}],
+                    ["simpleControlButton", {"buttonId":"dse", "uiName":"Hybrid Mode", "icon":"powertrain_esc", "color":"545454", "offColor":"343434"}],
+                ],
+            },
+        },
+    },
+    "powertrain" : [
+        ["type", "name", "inputName", "inputIndex"],
+        ["hybridMotorShaft", "hybridMotor", "gearbox", 1, {
+            "uiName":"Hybrid Electric Motor (115 kW)",
+            "electricGearRatio": 2.2,
+            "maxMotorTorque": 240,
+            "maxMotorPowerKW": 115,
+            "maxMotorRPM": 18500,
+            "maxRegenTorque": 150,
+            "maxRegenPowerKW": 90,
+            "electricalEfficiency": 0.92,
+            "regenEfficiency": 0.85,
+            "energyStorage": "hybridBattery",
+            "soundConfig": "hybridMotorSoundConfig"
+        }],
+        ["torsionReactor", "torsionReactorF", "hybridMotor", 1],
+        ["differential", "differential_F", "torsionReactorF", 1, {"diffType":"viscous", "gearRatio": 1, "viscousCoef":40, "viscousTorque":700, "uiName":"Front Differential (Hybrid LSD)","defaultVirtualInertia":0.25}],
+    ],
+    "differential_F": {
+        "friction": 2.05,
+        "dynamicFriction": 0.00091,
+        "torqueLossCoef": 0.016,
+    },
+    "torsionReactorF": {
+        "torqueReactionNodes:":["e1l","e2l","e4r"],
+    },
+},
+"midsize_fueltank_hybrid": {
+    "information":{
+        "authors":"BeamNG / Custom Hybrid",
+        "name":"Hybrid Fuel Tank (50L) + 6.0kWh Battery Pack",
+        "value":3400,
+    },
+    "slotType" : "midsize_fueltank",
+    "flexbodies": [
+         ["mesh", "[group]:", "nonFlexMaterials"],
+         ["midsize_fueltank", ["midsize_body"]],
+    ],
+    "variables": [
+        ["name", "type", "unit", "category", "default", "min", "max", "title", "description"],
+        ["$fuel", "range", "L", "Chassis", 50, 0, 50, "Fuel Volume", "Initial gasoline volume for the combustion engine", {"stepDis":0.5}],
+        ["$batteryCharge", "range", "kWh", "Chassis", 5.4, 0, 6.0, "Hybrid Battery Charge", "Initial charge of the dedicated hybrid Li-Ion battery pack", {"stepDis":0.2}],
+    ],
+    "energyStorage": [
+        ["type", "name"],
+        ["fuelTank", "mainTank"],
+        ["electricBattery", "hybridBattery"],
+    ],
+    "mainTank": {
+        "energyType":"gasoline",
+        "fuelCapacity": 50,
+        "startingFuelCapacity": "$fuel",
+        "fuel": {"[engineGroup]:":["fuel"]},
+        "breakTriggerBeam": "fuelTank",
+    },
+    "hybridBattery": {
+        "energyType":"electricEnergy",
+        "batteryCapacity": 6.0,
+        "startingCapacity": "$batteryCharge",
+    },
+    "nodes": [
+         ["id", "posX", "posY", "posZ"],
+         //fuel tank + low-mounted hybrid battery pack mass (~55 kg distributed across rear floor)
+         {"frictionCoef":1},
+         {"collision":true},
+         {"selfCollision":true},
+         {"group":""},
+         {"nodeWeight":0.5},
+         {"engineGroup":["fuel"]},
+         {"nodeMaterial":"|NM_PLASTIC"},
+         {"chemEnergy":50,"burnRate":1.2,"flashPoint":220,"vaporPoint":97,"specHeat":0.03,"selfIgnitionCoef":0.06,"smokePoint":220,"containerBeam":"fuelTank"},
+         ["ft1", 0, 1.02, 0.3, {"collision":false, "nodeWeight":12}],
+         ["ft1l", 0.31, 1.02, 0.27, {"nodeWeight":10}],
+         ["ft1r", -0.31, 1.02, 0.35, {"nodeWeight":10}],
+         ["ft2", 0, 0.92, 0.3, {"nodeWeight":10}],
+         ["ft2l", 0.31, 0.92, 0.35, {"nodeWeight":7}],
+         ["ft2r", -0.31, 0.92, 0.27, {"nodeWeight":7}],
+         {"selfIgnitionCoef":false,"selfCollision":false},
+         ["ft3", 0, 0.82, 0.27],
+         ["ft3l", 0.31, 0.82, 0.35],
+         ["ft3r", -0.31, 0.82, 0.3],
+         {"chemEnergy":false,"burnRate":false,"flashPoint":false,"vaporPoint":false,"specHeat":false,"selfIgnitionCoef":false,"smokePoint":false,"containerBeam":false},
+         {"engineGroup":""},
+    ],
+    "beams": [
+          ["id1:", "id2:"],
+          {"beamPrecompression":1, "beamType":"|NORMAL", "beamLongBound":1, "beamShortBound":1},
+          {"beamSpring":380600,"beamDamp":120},
+          {"beamDeform":6500,"beamStrength":45000},
+          {"disableMeshBreaking":true,"disableTriangleBreaking":true},
+          {"deformLimitExpansion":""},
+          ["ft1","r1"],
+          ["ft1","f4l"],
+          ["ft1","f4r"],
+
+          {"breakGroupType":1},
+          {"breakGroup":"fueltank"},
+          ["ft1l","r1"],
+          ["ft1l","f4l"],
+          ["ft1l","f4r"],
+
+          ["ft1r","r1"],
+          ["ft1r","f4l"],
+          ["ft1r","f4r"],
+
+          ["ft2","r1"],
+          ["ft2","f4l"],
+          ["ft2","f4r"],
+
+          ["ft2l","r1"],
+          ["ft2l","f4l"],
+          ["ft2l","f4r"],
+
+          ["ft2r","r1"],
+          ["ft2r","f4l"],
+          ["ft2r","f4r"],
+
+          ["ft3","r1"],
+          ["ft3","f4l"],
+          ["ft3","f4r"],
+
+          ["ft3l","r1"],
+          ["ft3l","f4l"],
+          ["ft3l","f4r"],
+
+          ["ft3r","r1"],
+          ["ft3r","f4l"],
+          ["ft3r","f4r"],
+
+          {"breakGroupType":0},
+          {"beamSpring":100,"beamDamp":20},
+          {"beamDeform":120,"beamStrength":160},
+          {"optional":true},
+          ["f4l","f4r", {"name":"fuelTank","containerBeam": "fuelTank"}],
+          ["rx2l","f4l"],
+          ["rx2r","f4r"],
+          {"optional":false},
+          {"deformLimitExpansion":1.1},
+          {"breakGroup":""},
+          {"disableMeshBreaking":false,"disableTriangleBreaking":false},
+    ],
+},
+}

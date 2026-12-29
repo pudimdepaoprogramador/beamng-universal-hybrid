@@ -1,0 +1,16 @@
+{
+  "Config Type":"Custom",
+  "Configuration":"1.8 GTz Hybrid (A)",
+  "Description":"Ibishu Pessima com visual completo do 2.7 LX V6 Sport GTz e sistema hibrido paralelo dianteiro (FWD) modular: motor 1.8L I4 + motor eletrico de 115 kW acoplado ao transeixo, tanque de gasolina 50L + bateria 6 kWh independentes, modo EV puro urbano e modos Comfort (50% EV) / Sport (100% EV) / TC Off via Ctrl+Q.",
+  "Drivetrain":"FWD",
+  "Fuel Type":"Hybrid",
+  "Induction Type":"NA",
+  "Off-Road Score":26,
+  "Power":294,
+  "Propulsion":"Hybrid",
+  "Torque":420,
+  "Transmission":"Automatic",
+  "Value":16500,
+  "Weight":1465,
+  "defaultPaintName1":"Carbon Gray"
+}
