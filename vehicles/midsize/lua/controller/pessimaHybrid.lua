@@ -221,10 +221,21 @@ local function reset()
   local mdata = v.data and v.data.universalHybridMotor
   if mdata then
     motorMeta.label = mdata.label or "Standard"
-    motorMeta.hybridType = mdata.hybridType or "parallel"
+    if mdata.hybridTypeCode ~= nil then
+      local code = math.floor(mdata.hybridTypeCode + 0.5)
+      if code == 1 then motorMeta.hybridType = "mild"
+      elseif code == 2 then motorMeta.hybridType = "series"
+      else motorMeta.hybridType = "parallel" end
+    else
+      motorMeta.hybridType = mdata.hybridType or "parallel"
+    end
     motorMeta.maxRegenTorque = mdata.maxRegenTorque or 150
     motorMeta.generatorPowerKW = mdata.generatorPowerKW or 55
-    motorMeta.comfortAssistLimit = mdata.comfortAssistLimit or 0.50
+    if mdata.comfortAssistPct ~= nil then
+      motorMeta.comfortAssistLimit = clamp(mdata.comfortAssistPct * 0.01, 0.10, 1.00)
+    else
+      motorMeta.comfortAssistLimit = mdata.comfortAssistLimit or 0.50
+    end
     motorMeta.sportAssistLimit = mdata.sportAssistLimit or 1.00
   end
 

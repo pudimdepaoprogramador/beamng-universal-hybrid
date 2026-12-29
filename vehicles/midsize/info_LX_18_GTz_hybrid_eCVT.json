@@ -1,0 +1,16 @@
+{
+  "Config Type":"Custom",
+  "Configuration":"1.8 GTz Hybrid (eCVT)",
+  "Description":"Ibishu Pessima GTz Hybrid equipado com cambio eCVT de relacao continua (0.42 a 3.15) calibrado matematicamente para manter o motor 1.8L no pico de potencia (6000 RPM) sem interrupcao de troca, somado ao motor eletrico modular de 115 kW (296 cv combinados continuos). Inclui sliders completos no menu Tuning (eCVT Calibration) para testar 4500 RPM (pico de torque) vs 6000 RPM (pico de potencia).",
+  "Drivetrain":"FWD",
+  "Fuel Type":"Hybrid",
+  "Induction Type":"NA",
+  "Off-Road Score":26,
+  "Power":296,
+  "Propulsion":"Hybrid",
+  "Torque":420,
+  "Transmission":"CVT",
+  "Value":17800,
+  "Weight":1468,
+  "defaultPaintName1":"Pearl White"
+}

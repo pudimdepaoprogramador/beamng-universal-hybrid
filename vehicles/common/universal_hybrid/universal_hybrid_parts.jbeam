@@ -183,6 +183,38 @@
         "sportAssistLimit": 1.00,
     },
 },
+"universal_hybrid_motor_custom": {
+    "information":{
+        "authors":"BeamNG / Custom Universal Hybrid",
+        "name":"Custom Tunable Electric Motor (Tuning Menu)",
+        "value":7500,
+    },
+    "slotType" : "universal_hybrid_motor",
+    "variables": [
+        ["name", "type", "unit", "category", "default", "min", "max", "title", "description"],
+        ["$customMotorTorque",   "range", "Nm",  "Hybrid Motor Custom", 320,   50,    1200,  "Electric Motor Peak Torque",       "Maximum instant electric motor torque (50 to 1200 Nm)", {"stepDis":10}],
+        ["$customMotorPower",    "range", "kW",  "Hybrid Motor Custom", 160,   20,    750,   "Electric Motor Peak Power",        "Maximum electric motor power (20 kW = 27 cv up to 750 kW = 1020 cv)", {"stepDis":5}],
+        ["$customMotorRPM",      "range", "RPM", "Hybrid Motor Custom", 20000, 12000, 26000, "Electric Motor Max RPM",           "Maximum electric motor speed cutoff", {"stepDis":500}],
+        ["$customRegenTorque",   "range", "Nm",  "Hybrid Motor Custom", 180,   20,    400,   "Max Regenerative Braking Torque",  "Maximum braking regeneration torque", {"stepDis":10}],
+        ["$customComfortAssist", "range", "%",   "Hybrid Motor Custom", 50,    10,    100,   "Comfort Mode Electric Assist",     "Electric assist cap in Comfort mode (Sport & TC Off always use 100%)", {"stepDis":5}],
+        ["$customHybridArch",    "range", "",    "Hybrid Motor Custom", 0,     0,     2,     "Hybrid Architecture (0=Par,1=Mild,2=REx)", "0 = Parallel Hybrid, 1 = Mild Hybrid 48V, 2 = Series / Range-Extender (100% EV drive)", {"stepDis":1}],
+    ],
+    "universalHybridMotor": {
+        "label": "Custom Tunable",
+        "hybridTypeCode": "$customHybridArch",
+        "maxMotorTorque": "$customMotorTorque",
+        "maxMotorPowerKW": "$customMotorPower",
+        "maxMotorRPM": "$customMotorRPM",
+        "maxRegenTorque": "$customRegenTorque",
+        "maxRegenPowerKW": "$customMotorPower",
+        "generatorPowerKW": 65,
+        "electricalEfficiency": 0.91,
+        "regenEfficiency": 0.86,
+        "targetWheelRatio": 8.6,
+        "comfortAssistPct": "$customComfortAssist",
+        "sportAssistLimit": 1.00,
+    },
+},
 "universal_hybrid_battery_2kwh": {
     "information":{
         "authors":"BeamNG / Custom Universal Hybrid",

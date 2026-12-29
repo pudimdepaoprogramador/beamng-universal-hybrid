@@ -117,7 +117,14 @@ end
 local function applyModularMotorSpecs(device)
   local mdata = v.data and v.data.universalHybridMotor
   if not mdata then return end
-  device.hybridType = mdata.hybridType or device.hybridType or "parallel"
+  if mdata.hybridTypeCode ~= nil then
+    local code = math.floor(mdata.hybridTypeCode + 0.5)
+    if code == 1 then device.hybridType = "mild"
+    elseif code == 2 then device.hybridType = "series"
+    else device.hybridType = "parallel" end
+  else
+    device.hybridType = mdata.hybridType or device.hybridType or "parallel"
+  end
   device.maxMotorTorque = mdata.maxMotorTorque or device.maxMotorTorque
   device.maxMotorPowerKW = mdata.maxMotorPowerKW or device.maxMotorPowerKW
   device.maxMotorRPM = mdata.maxMotorRPM or device.maxMotorRPM

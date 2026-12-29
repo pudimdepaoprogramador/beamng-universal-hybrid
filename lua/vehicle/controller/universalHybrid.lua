@@ -196,6 +196,14 @@ local function installPowertrainHook()
         return res
       end
     end
+    if type(gearbox.setGearRatio) == "function" then
+      local origSetGearRatio = gearbox.setGearRatio
+      gearbox.setGearRatio = function(dev, ...)
+        local res = origSetGearRatio(dev, ...)
+        ensureGearboxHook()
+        return res
+      end
+    end
   end
 
   hookActive = true
@@ -528,7 +536,14 @@ local function reset()
   local mdata = v.data and v.data.universalHybridMotor
   if mdata then
     motorSpec.label = mdata.label or "Standard"
-    motorSpec.hybridType = mdata.hybridType or "parallel"
+    if mdata.hybridTypeCode ~= nil then
+      local code = math.floor(mdata.hybridTypeCode + 0.5)
+      if code == 1 then motorSpec.hybridType = "mild"
+      elseif code == 2 then motorSpec.hybridType = "series"
+      else motorSpec.hybridType = "parallel" end
+    else
+      motorSpec.hybridType = mdata.hybridType or "parallel"
+    end
     motorSpec.maxMotorTorque = mdata.maxMotorTorque or 240
     motorSpec.maxMotorPowerKW = mdata.maxMotorPowerKW or 115
     motorSpec.maxMotorRPM = mdata.maxMotorRPM or 18500
@@ -538,7 +553,11 @@ local function reset()
     motorSpec.electricalEfficiency = mdata.electricalEfficiency or 0.92
     motorSpec.regenEfficiency = mdata.regenEfficiency or 0.85
     motorSpec.targetWheelRatio = mdata.targetWheelRatio or 9.0
-    motorSpec.comfortAssistLimit = mdata.comfortAssistLimit or 0.50
+    if mdata.comfortAssistPct ~= nil then
+      motorSpec.comfortAssistLimit = clamp(mdata.comfortAssistPct * 0.01, 0.10, 1.00)
+    else
+      motorSpec.comfortAssistLimit = mdata.comfortAssistLimit or 0.50
+    end
     motorSpec.sportAssistLimit = mdata.sportAssistLimit or 1.00
   end
 
