@@ -1,7 +1,7 @@
--- FWD Parallel Hybrid Transaxle Electric Drive Unit (P3 Coupler)
+-- FWD Parallel/Mild/Series Hybrid Transaxle Electric Drive Unit (P3 Coupler)
 -- Couples an electric traction motor directly onto the front transaxle shaft
 -- between the gearbox and front differential, powering ONLY the front wheels.
--- Features authentic BeamNG FMOD ElectricMotor_02.sfxBlend2D.json sound!
+-- Supports all modular universal_hybrid_motor variants + BeamNG FMOD ElectricMotor_02 sound!
 
 local M = {}
 
@@ -19,12 +19,31 @@ local function sign(x)
   if x > 0 then return 1 elseif x < 0 then return -1 else return 0 end
 end
 
-local function initMotorSound(device, jbeamData)
-  local soundCfg = (jbeamData and jbeamData.soundConfig and v.data[jbeamData.soundConfig]) or {
+local function updateSounds(device, dt)
+  if not device.engineSoundID or not device.soundRPMSmoother or not device.soundLoadSmoother then return end
+  local rpm = device.soundRPMSmoother:get(device.motorRPM or 0, dt)
+  local load = clamp(device.soundLoadSmoother:get(device.instantElectricLoad or 0, dt), device.soundMinLoadMix, device.soundMaxLoadMix)
+  local fundamentalFreq = sounds.hzToFMODHz(rpm * device.fundamentalFrequencyRPMCoef)
+  local speedFade = min(1, rpm / 250)
+  local activeVol = device.soundBaseVolume * speedFade * (0.35 + load * 0.65)
+  obj:setEngineSound(device.engineSoundID, rpm, load, fundamentalFreq, activeVol)
+end
+
+local function initSounds(device, jbeamData)
+  if sounds and sounds.usesOldCustomSounds then return end
+
+  local soundCfg = (jbeamData and jbeamData.soundConfig and v.data[jbeamData.soundConfig]) or (v.data and v.data.hybridMotorSoundConfig)
+  if soundCfg and soundCfg.disabled then
+    device.engineSoundID = nil
+    device.updateSounds = nop
+    return
+  end
+
+  soundCfg = soundCfg or {
     sampleName = "ElectricMotor_02",
-    mainGain = -2,
+    mainGain = 0.0,
     onLoadGain = 1.0,
-    offLoadGain = 0.45,
+    offLoadGain = 0.75,
     lowCutFreq = 40,
     highCutFreq = 12000,
     eqLowFreq = 450,
@@ -35,9 +54,11 @@ local function initMotorSound(device, jbeamData)
     eqHighWidth = 0.4,
     eqFundamentalGain = 4,
     eqFundamentalWidth = 1.0,
-    fundamentalFrequencyRPMCoef = 0.0066,
+    fundamentalFrequencyRPMCoef = 0.05,
     minLoadMix = 0.0,
-    maxLoadMix = 1.0
+    maxLoadMix = 1.0,
+    volumeCoef = 1.0,
+    muffled = 0.35
   }
 
   local sampleName = soundCfg.sampleName or "ElectricMotor_02"
@@ -49,19 +70,19 @@ local function initMotorSound(device, jbeamData)
   if not ok or not sid then return end
 
   device.engineSoundID = sid
-  device.soundRPMSmoother = newTemporalSmoothingNonLinear(soundCfg.rpmSmootherInRate or 18, soundCfg.rpmSmootherOutRate or 28)
-  device.soundLoadSmoother = newTemporalSmoothingNonLinear(soundCfg.loadSmootherInRate or 22, soundCfg.loadSmootherOutRate or 22)
+  device.soundRPMSmoother = newTemporalSmoothingNonLinear(soundCfg.rpmSmootherInRate or 15, soundCfg.rpmSmootherOutRate or 25)
+  device.soundLoadSmoother = newTemporalSmoothingNonLinear(soundCfg.loadSmootherInRate or 20, soundCfg.loadSmootherOutRate or 20)
   device.soundMinLoadMix = soundCfg.minLoadMix or 0.0
   device.soundMaxLoadMix = soundCfg.maxLoadMix or 1.0
-  device.fundamentalFrequencyRPMCoef = soundCfg.fundamentalFrequencyRPMCoef or 0.0066
+  device.fundamentalFrequencyRPMCoef = soundCfg.fundamentalFrequencyRPMCoef or 0.05
   device.soundBaseVolume = soundCfg.volumeCoef or 1.0
 
-  local offLoadGain = soundCfg.offLoadGain or 0.45
+  local offLoadGain = soundCfg.offLoadGain or 0.75
   local onLoadGain = soundCfg.onLoadGain or 1.0
   obj:queueGameEngineLua(string.format("core_sounds.initEngineSound(%d,%d,%q,%s,%f,%f)", objectId, sid, samplePath, serialize({nodeID}), offLoadGain, onLoadGain))
 
   local params = {
-    main_gain = soundCfg.mainGain or -2,
+    main_gain = soundCfg.mainGain or 0.0,
     eq_a_freq = sounds.hzToFMODHz(soundCfg.lowCutFreq or 40),
     eq_b_freq = sounds.hzToFMODHz(soundCfg.highCutFreq or 12000),
     eq_c_freq = sounds.hzToFMODHz(soundCfg.eqLowFreq or 450),
@@ -77,6 +98,36 @@ local function initMotorSound(device, jbeamData)
     muffled = soundCfg.muffled or 0.35
   }
   obj:queueGameEngineLua(string.format("core_sounds.setEngineSoundParameterList(%d,%d,%s)", objectId, sid, serialize(params)))
+  device.updateSounds = updateSounds
+  log("I", "hybridMotorShaft", string.format("EV FMOD sound initialized (id=%d, sample=%s, gain=%.1f)", sid, samplePath, params.main_gain))
+end
+
+local function resetSounds(device)
+  if device.soundRPMSmoother then device.soundRPMSmoother:reset() end
+  if device.soundLoadSmoother then device.soundLoadSmoother:reset() end
+end
+
+local function registerStorage(device, storageName)
+  local storage = energyStorage.getStorage(storageName)
+  if storage then
+    device.battery = storage
+  end
+end
+
+local function applyModularMotorSpecs(device)
+  local mdata = v.data and v.data.universalHybridMotor
+  if not mdata then return end
+  device.hybridType = mdata.hybridType or device.hybridType or "parallel"
+  device.maxMotorTorque = mdata.maxMotorTorque or device.maxMotorTorque
+  device.maxMotorPowerKW = mdata.maxMotorPowerKW or device.maxMotorPowerKW
+  device.maxMotorRPM = mdata.maxMotorRPM or device.maxMotorRPM
+  device.maxRegenTorque = mdata.maxRegenTorque or device.maxRegenTorque
+  device.maxRegenPowerKW = mdata.maxRegenPowerKW or device.maxRegenPowerKW
+  device.electricalEfficiency = mdata.electricalEfficiency or device.electricalEfficiency
+  device.regenEfficiency = mdata.regenEfficiency or device.regenEfficiency
+  if mdata.targetWheelRatio then
+    device.electricGearRatio = clamp(mdata.targetWheelRatio / 4.23, 1.5, 3.0)
+  end
 end
 
 local function updateVelocity(device, dt)
@@ -133,7 +184,7 @@ local function updateTorque(device, dt)
     powerW = -regenPower
     motorLoadNorm = min(0.85, regenMotorTorque / max(1, device.maxRegenTorque) * 0.75)
     battery.storedEnergy = min(battery.energyCapacity, battery.storedEnergy + regenPower * dt)
-  elseif canStore and (device.generatorChargeKW or 0) > 0.1 and absAV > 25 then
+  elseif canStore and (device.generatorChargeKW or 0) > 0.1 and device.hybridType ~= "series" and absAV > 25 then
     local genPowerW = device.generatorChargeKW * 1000
     local dragMotorTorque = min(45, genPowerW / absAV)
     shaftRegenTorque = -sign(device.outputAV1) * dragMotorTorque * device.electricGearRatio
@@ -146,10 +197,17 @@ local function updateTorque(device, dt)
   device.instantElectricPowerKW = powerW * 0.001
   device.instantElectricTorque = shaftElectricTorque
   device.instantElectricLoad = motorLoadNorm
-  device.outputTorque1 = iceTorque + shaftElectricTorque + shaftRegenTorque
+  if device.hybridType == "series" then
+    device.outputTorque1 = shaftElectricTorque + shaftRegenTorque
+  else
+    device.outputTorque1 = iceTorque + shaftElectricTorque + shaftRegenTorque
+  end
 end
 
 local function updateGFX(device, dt)
+  if not device.battery then
+    device.battery = energyStorage.getStorage(device.energyStorageName)
+  end
   electrics.values.hybridMotorRPM = device.motorRPM or 0
   electrics.values.hybridMotorPowerKW = device.instantElectricPowerKW or 0
   if device.battery and device.battery.energyCapacity > 0 then
@@ -157,23 +215,9 @@ local function updateGFX(device, dt)
   else
     electrics.values.hybridBatterySOC = 0
   end
-
-  if device.engineSoundID then
-    local rpm = device.soundRPMSmoother:get(device.motorRPM or 0, dt)
-    local load = clamp(device.soundLoadSmoother:get(device.instantElectricLoad or 0, dt), device.soundMinLoadMix, device.soundMaxLoadMix)
-    local fundamentalFreq = sounds.hzToFMODHz(rpm * device.fundamentalFrequencyRPMCoef)
-    -- Fade in smoothly from standstill so zero hum when parked, crisp whine as soon as wheels roll or boost engages
-    local speedFade = min(1, rpm / 450)
-    local activeVol = device.soundBaseVolume * speedFade * (0.25 + load * 0.75)
-    obj:setEngineSound(device.engineSoundID, rpm, load, fundamentalFreq, activeVol)
-  end
 end
 
 local function validate(device)
-  device.battery = energyStorage.getStorage(device.energyStorageName)
-  if not device.battery then
-    log("W", "hybridMotorShaft.validate", "Hybrid battery storage not found: " .. tostring(device.energyStorageName))
-  end
   return true
 end
 
@@ -208,12 +252,14 @@ local function reset(device, jbeamData)
   device.instantElectricTorque = 0
   device.instantElectricLoad = 0
   device.isBroken = false
+  applyModularMotorSpecs(device)
   device.battery = energyStorage.getStorage(device.energyStorageName)
   if device.soundRPMSmoother then device.soundRPMSmoother:reset() end
   if device.soundLoadSmoother then device.soundLoadSmoother:reset() end
 end
 
 local function new(jbeamData)
+  local storageName = jbeamData.energyStorage or "hybridBattery"
   local device = {
     deviceCategories = shallowcopy(M.deviceCategories),
     requiredExternalInertiaOutputs = shallowcopy(M.requiredExternalInertiaOutputs),
@@ -224,6 +270,7 @@ local function new(jbeamData)
     inputName = jbeamData.inputName,
     inputIndex = jbeamData.inputIndex,
     gearRatio = 1,
+    hybridType = "parallel",
     electricGearRatio = jbeamData.electricGearRatio or 2.2,
     maxMotorTorque = jbeamData.maxMotorTorque or 240,
     maxMotorPowerKW = jbeamData.maxMotorPowerKW or 115,
@@ -232,7 +279,8 @@ local function new(jbeamData)
     maxRegenPowerKW = jbeamData.maxRegenPowerKW or 90,
     electricalEfficiency = jbeamData.electricalEfficiency or 0.92,
     regenEfficiency = jbeamData.regenEfficiency or 0.85,
-    energyStorageName = jbeamData.energyStorage or "hybridBattery",
+    energyStorage = storageName,
+    energyStorageName = storageName,
     battery = nil,
     friction = 0,
     cumulativeInertia = 1,
@@ -255,13 +303,17 @@ local function new(jbeamData)
     velocityUpdate = updateVelocity,
     torqueUpdate = updateTorque,
     updateGFX = updateGFX,
+    updateSounds = nop,
+    initSounds = initSounds,
+    resetSounds = resetSounds,
+    registerStorage = registerStorage,
     reset = reset,
     onBreak = nop,
     validate = validate,
     calculateInertia = calculateInertia
   }
 
-  initMotorSound(device, jbeamData)
+  applyModularMotorSpecs(device)
 
   return device
 end

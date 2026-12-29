@@ -9,6 +9,7 @@
     "slots2": [
         ["name","allowTypes","denyTypes","default","description"],
         ["midsize_finaldrive_F", ["midsize_finaldrive_F"], [], "midsize_finaldrive_F_423", "Front Final Drive", {"coreSlot":true}],
+        ["universal_hybrid_motor", ["universal_hybrid_motor"], [], "universal_hybrid_motor_115kw", "Hybrid Electric Motor", {"coreSlot":true}],
         ["universal_hybrid_sound", ["universal_hybrid_sound"], [], "universal_hybrid_sound_sport", "Electric Motor Sound Profile", {"coreSlot":true}],
     ],
     "controller": [
