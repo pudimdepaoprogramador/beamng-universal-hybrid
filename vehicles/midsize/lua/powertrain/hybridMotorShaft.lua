@@ -169,12 +169,15 @@ local function updateTorque(device, dt)
 
   local shaftElectricTorque = 0
   local shaftRegenTorque = 0
+  local motorTorqueOut = 0
   local powerW = 0
+  local regenW = 0
   local motorLoadNorm = 0
 
   local cmdThrottle = device.electricThrottle or 0
   if hasEnergy and abs(cmdThrottle) > 0.001 then
     local motorTorque = maxTorqueAtAV * cmdThrottle
+    motorTorqueOut = motorTorque
     shaftElectricTorque = motorTorque * device.electricGearRatio
     local mechPower = abs(motorTorque * motorAV)
     local copperLoss = abs(motorTorque) * 18.0
@@ -186,25 +189,35 @@ local function updateTorque(device, dt)
     local fadeLowSpeed = min(1, (absAV - 15) / 60)
     local maxRegenAtAV = min(device.maxRegenTorque, (device.maxRegenPowerKW * 1000) / absAV)
     local regenMotorTorque = min(device.regenTorqueCmd, maxRegenAtAV) * fadeLowSpeed
+    motorTorqueOut = -regenMotorTorque
     shaftRegenTorque = -sign(device.outputAV1) * regenMotorTorque * device.electricGearRatio
     local regenPower = regenMotorTorque * absAV * device.regenEfficiency
     powerW = -regenPower
+    regenW = regenPower
     motorLoadNorm = min(0.85, regenMotorTorque / max(1, device.maxRegenTorque) * 0.75)
+    local beforeE = battery.storedEnergy
     battery.storedEnergy = min(battery.energyCapacity, battery.storedEnergy + regenPower * dt)
-  elseif canStore and (device.generatorChargeKW or 0) > 0.1 and device.hybridType ~= "series" and absAV > 25 then
+    device.totalRecoveredJ = (device.totalRecoveredJ or 0) + max(0, battery.storedEnergy - beforeE)
+  elseif canStore and (not device.decoupleICE) and (device.generatorChargeKW or 0) > 0.1 and device.hybridType ~= "series" and absAV > 25 then
     local genPowerW = device.generatorChargeKW * 1000
     local dragMotorTorque = min(45, genPowerW / absAV)
+    motorTorqueOut = -dragMotorTorque
     shaftRegenTorque = -sign(device.outputAV1) * dragMotorTorque * device.electricGearRatio
     local gainedW = dragMotorTorque * absAV * 0.85
     powerW = -gainedW
+    regenW = gainedW
     motorLoadNorm = 0.25
+    local beforeE = battery.storedEnergy
     battery.storedEnergy = min(battery.energyCapacity, battery.storedEnergy + gainedW * dt)
+    device.totalRecoveredJ = (device.totalRecoveredJ or 0) + max(0, battery.storedEnergy - beforeE)
   end
 
   device.instantElectricPowerKW = powerW * 0.001
+  device.instantRegenKW = regenW * 0.001
+  device.instantMotorTorqueNm = motorTorqueOut
   device.instantElectricTorque = shaftElectricTorque
   device.instantElectricLoad = motorLoadNorm
-  if device.hybridType == "series" then
+  if device.hybridType == "series" or device.decoupleICE then
     device.outputTorque1 = shaftElectricTorque + shaftRegenTorque
   else
     device.outputTorque1 = iceTorque + shaftElectricTorque + shaftRegenTorque
@@ -215,12 +228,20 @@ local function updateGFX(device, dt)
   if not device.battery then
     device.battery = energyStorage.getStorage(device.energyStorageName)
   end
+  electrics.values.hybridActive = 1
   electrics.values.hybridMotorRPM = device.motorRPM or 0
   electrics.values.hybridMotorPowerKW = device.instantElectricPowerKW or 0
+  electrics.values.hybridMaxPowerKW = device.maxMotorPowerKW or 115
+  electrics.values.hybridMaxRegenKW = device.maxRegenPowerKW or 90
+  electrics.values.hybridMotorTorqueNm = device.instantMotorTorqueNm or 0
   if device.battery and device.battery.energyCapacity > 0 then
     electrics.values.hybridBatterySOC = device.battery.storedEnergy / device.battery.energyCapacity
+    electrics.values.hybridBatteryKWh = device.battery.storedEnergy / 3600000
+    electrics.values.hybridBatteryCapKWh = device.battery.energyCapacity / 3600000
   else
     electrics.values.hybridBatterySOC = 0
+    electrics.values.hybridBatteryKWh = 0
+    electrics.values.hybridBatteryCapKWh = 0
   end
 end
 
@@ -255,9 +276,13 @@ local function reset(device, jbeamData)
   device.electricThrottle = 0
   device.regenTorqueCmd = 0
   device.generatorChargeKW = 0
+  device.decoupleICE = false
   device.instantElectricPowerKW = 0
+  device.instantRegenKW = 0
+  device.instantMotorTorqueNm = 0
   device.instantElectricTorque = 0
   device.instantElectricLoad = 0
+  device.totalRecoveredJ = 0
   device.isBroken = false
   applyModularMotorSpecs(device)
   device.battery = energyStorage.getStorage(device.energyStorageName)
@@ -303,9 +328,13 @@ local function new(jbeamData)
     electricThrottle = 0,
     regenTorqueCmd = 0,
     generatorChargeKW = 0,
+    decoupleICE = false,
     instantElectricPowerKW = 0,
+    instantRegenKW = 0,
+    instantMotorTorqueNm = 0,
     instantElectricTorque = 0,
     instantElectricLoad = 0,
+    totalRecoveredJ = 0,
     isBroken = false,
     velocityUpdate = updateVelocity,
     torqueUpdate = updateTorque,

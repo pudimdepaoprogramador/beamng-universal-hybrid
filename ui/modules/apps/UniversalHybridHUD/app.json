@@ -1,0 +1,15 @@
+{
+  "domElement": "<universal-hybrid-hud></universal-hybrid-hud>",
+  "name": "Universal Hybrid - Battery & Recovery",
+  "types": ["ui.apps.categories.vehicle_info"],
+  "description": "Live hybrid battery charge (%/kWh), regenerative braking RECOVERY flow (kW & Wh recovered), EV motor power/torque, and EV emergency failsafe status for Universal Hybrid vehicles.",
+  "css": {
+    "left": "20px",
+    "top": "180px",
+    "width": "276px",
+    "height": "176px"
+  },
+  "author": "Heitor / Universal Hybrid",
+  "version": "1.2",
+  "directive": "universalHybridHud"
+}

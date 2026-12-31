@@ -1,5 +1,11 @@
 # Roadmap — BeamNG Universal Hybrid System
 
+## Release v1.1.0 (Concluído)
+- [x] **Painel HUD `Universal Hybrid - Battery & Recovery` (`ui/modules/apps/UniversalHybridHUD/`):** exibe carga restante da bateria EV em `%` e `kWh` com barra segmentada, medidor bidirecional ao vivo **RECOVERY ◀ | ▶ EV POWER** em `kW`, total de energia recuperada na viagem (`REC Wh/kWh`), status do motor térmico (`ON`, `OFF`, `SEM GAS`, `AVARIADO`), torque e RPM do motor elétrico.
+- [x] **Modo EV de Emergência (Failsafe Contínuo):** detecção automática de tanque vazio (`hasFuel == false` / energia de combustível esgotada) e avarias catastróficas do motor a combustão (calço hidráulico, quebra/explosão por excesso de giro ou torque, fundição ou desconexão). Desacopla imediatamente o arrasto do motor térmico morto para as rodas nunca travarem e libera 100% do motor elétrico (frente e ré em Arcade e Realista) com notificação no HUD.
+- [x] **Paridade Total com Ibishu Pessima 1.8 GTz Hybrid:** `pessimaHybrid.lua` e `hybridMotorShaft.lua` atualizados com o mesmo EV Emergency Failsafe e telemetria completa para o painel HUD.
+- [x] **Pacote `beamng-universal-hybrid-v1.1.zip` publicado em Releases.**
+
 ## Release v1.0.0 (Concluído)
 - [x] **Ibishu Pessima 1.8 GTz Hybrid (FWD):** motor elétrico paralelo acoplado ao transeixo dianteiro, bateria independente (6 kWh), tanque de combustível preservado, modos *Comfort / Sport / TC Off* e retorno suave ao modo EV em movimento.
 - [x] **Áudio EV via FMOD:** `ElectricMotor_02.sfxBlend2D.json` inicializado em `initSounds()` / `updateSounds()` com 4 perfis selecionáveis (*Sport Performance*, *Race / Formula-E*, *Subtle OEM* e *Silent*).
